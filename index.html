@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ракаат</title>
+<meta name="description" content="Счётчик ракаатов с направлением на Каабу. Экран не гаснет во время намаза.">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Ракаат">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+  :root { --accent: #5ccc9e; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; background: #000; }
+  body {
+    position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none;
+    display: flex; flex-direction: column;
+    padding: max(12px, env(safe-area-inset-top)) 0 0;
+    color: #fff; font: 17px/1.35 system-ui, -apple-system, Roboto, sans-serif;
+    -webkit-user-select: none; user-select: none; touch-action: manipulation;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:focus-visible, #press:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+
+  #top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 0 20px; }
+  .round { flex: none; width: 48px; height: 48px; border-radius: 50%; background: #1c1c1c; display: grid; place-items: center; }
+  .round:disabled { opacity: .3; cursor: default; }
+  .round svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  #compass { flex: 1; max-width: 230px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  #dial { width: 112px; height: 112px; border-radius: 50%; border: 4px solid #444; display: grid; place-items: center; }
+  #arrow { width: 56px; height: 56px; fill: #555; transition: transform .15s linear; }
+  .ready #arrow { fill: #fff; }
+  .aligned #dial { border-color: var(--accent); }
+  .aligned #arrow { fill: var(--accent); }
+  #qibla { min-height: 2.7em; font-size: 15px; color: #b5b5b5; text-align: center; }
+  .aligned #qibla { color: var(--accent); }
+
+  #lock { align-self: center; margin: 0 20px; padding: 6px 12px; font-size: 14px; text-align: center; color: #b5b5b5; }
+  #lock[data-state="on"] { color: var(--accent); }
+  #lock[data-state="tap"], #lock[data-state="no"] { color: #ffd166; }
+
+  #targets { display: flex; margin: 8px 20px 0; padding: 3px; border-radius: 12px; background: #1c1c1c; }
+  #targets button { flex: 1; min-height: 44px; border-radius: 9px; font-size: 19px; }
+  #targets [aria-pressed="true"] { background: #505050; font-weight: 600; }
+  #targets.hidden { visibility: hidden; }
+
+  #press {
+    flex: 1; min-height: 0; padding: 0 20px max(20px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    touch-action: none; cursor: pointer;
+  }
+  #press.flash { animation: flash .5s ease-out; }
+  @keyframes flash { from { background: #1d5a43; } to { background: #000; } }
+  #number { font-size: min(200px, 27vh, 50vw); line-height: 1.05; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .done #number { color: var(--accent); }
+  #label { font-size: 26px; color: #b5b5b5; text-align: center; }
+  #dots { display: flex; gap: 16px; min-height: 18px; margin: 20px 0; }
+  #dots i { width: 18px; height: 18px; border-radius: 50%; background: #333; }
+  #dots i.on { background: var(--accent); }
+  @media (max-height: 620px) {
+    #dial { width: 84px; height: 84px; }
+    #arrow { width: 42px; height: 42px; }
+    #compass { gap: 4px; }
+    #number { font-size: 21vh; }
+    #label { font-size: 20px; }
+    #dots { margin: 10px 0; }
+    #press { padding-bottom: 8px; }
+  }
+  #hint { min-height: 1.35em; font-size: 15px; color: #999; text-align: center; }
+</style>
+</head>
+<body>
+  <div id="top">
+    <button class="round" id="undo" aria-label="Отменить последнее действие">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg>
+    </button>
+    <button id="compass">
+      <span id="dial"><svg id="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 21.5 12 17 4 21.5Z"/></svg></span>
+      <span id="qibla">Включить компас</span>
+    </button>
+    <button class="round" id="reset" aria-label="Начать заново">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v5h5M4.6 9A8.2 8.2 0 1 1 4 14"/></svg>
+    </button>
+  </div>
+  <button id="lock"></button>
+  <div id="targets" role="group" aria-label="Количество ракаатов">
+    <button data-target="2">2</button>
+    <button data-target="3">3</button>
+    <button data-target="4">4</button>
+    <button data-target="0" aria-label="Без ограничения">∞</button>
+  </div>
+  <div id="press" role="button" tabindex="0" aria-live="polite">
+    <div id="number">1</div>
+    <div id="label">ракаат</div>
+    <div id="dots" aria-hidden="true"></div>
+    <div id="hint"></div>
+  </div>
+  <script src="magnetic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
