@@ -33,13 +33,8 @@
     $('hint').textContent = done ? 'Нажмите ↺ вверху, чтобы начать заново'
       : completed === 0 ? 'Касайтесь экрана один раз в каждом ракаате' : '';
 
-    $('dots').replaceChildren(...Array.from({ length: target }, (_, i) => {
-      const dot = document.createElement('i');
-      if (i < completed) dot.className = 'on';
-      return dot;
-    }));
-
     $('targets').classList.toggle('hidden', completed > 0);
+    $('help-open').classList.toggle('hidden', completed > 0);
     for (const b of $('targets').children) {
       b.setAttribute('aria-pressed', String(Number(b.dataset.target) === target));
       b.disabled = completed > 0;
@@ -86,6 +81,11 @@
     if (b) { target = Number(b.dataset.target); render(); }
   });
   document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  /* ---------- Инструкция ---------- */
+
+  $('help-open').addEventListener('click', () => $('help').showModal());
+  $('help').addEventListener('close', () => store.set('seenHelp', true));
 
   /* ---------- Экран не гаснет ---------- */
 
@@ -254,6 +254,7 @@
   /* ---------- Запуск ---------- */
 
   render();
+  if (!store.get('seenHelp', false)) $('help').showModal(); // при первом открытии
   drawCompass();
   showLock('tap');
   keepAwake(false);

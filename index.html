@@ -48,7 +48,22 @@
   #targets { display: flex; margin: 8px 20px 0; padding: 3px; border-radius: 12px; background: #1c1c1c; }
   #targets button { flex: 1; min-height: 44px; border-radius: 9px; font-size: 19px; }
   #targets [aria-pressed="true"] { background: #505050; font-weight: 600; }
-  #targets.hidden { visibility: hidden; }
+  #targets.hidden, #help-open.hidden { visibility: hidden; }
+  #help-open { align-self: center; min-height: 44px; padding: 0 16px; font-size: 15px; color: #b5b5b5; text-decoration: underline; text-underline-offset: 4px; }
+
+  #help {
+    width: 100%; max-width: 520px; height: 100%; max-height: 100%; margin: 0 auto; border: 0; overflow-y: auto;
+    padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+    background: #111; color: #fff; touch-action: pan-y;
+  }
+  #help h1:focus { outline: none; }
+  #help h1 { margin: 0 0 12px; font-size: 26px; }
+  #help h2 { margin: 24px 0 6px; font-size: 19px; color: var(--accent); }
+  #help p { margin: 0 0 8px; }
+  #help ol { margin: 0; padding-left: 26px; }
+  #help li { margin-bottom: 8px; }
+  #help form { margin-top: 28px; }
+  #help form button { width: 100%; min-height: 52px; border-radius: 14px; background: var(--accent); color: #00261a; font-weight: 600; }
 
   #press {
     flex: 1; min-height: 0; padding: 0 20px max(20px, env(safe-area-inset-bottom));
@@ -59,17 +74,13 @@
   @keyframes flash { from { background: #1d5a43; } to { background: #000; } }
   #number { font-size: min(200px, 27vh, 50vw); line-height: 1.05; font-weight: 700; font-variant-numeric: tabular-nums; }
   .done #number { color: var(--accent); }
-  #label { font-size: 26px; color: #b5b5b5; text-align: center; }
-  #dots { display: flex; gap: 16px; min-height: 18px; margin: 20px 0; }
-  #dots i { width: 18px; height: 18px; border-radius: 50%; background: #333; }
-  #dots i.on { background: var(--accent); }
+  #label { margin-bottom: 20px; font-size: 26px; color: #b5b5b5; text-align: center; }
   @media (max-height: 620px) {
     #dial { width: 84px; height: 84px; }
     #arrow { width: 42px; height: 42px; }
     #compass { gap: 4px; }
     #number { font-size: 21vh; }
     #label { font-size: 20px; }
-    #dots { margin: 10px 0; }
     #press { padding-bottom: 8px; }
   }
   #hint { min-height: 1.35em; font-size: 15px; color: #999; text-align: center; }
@@ -95,12 +106,29 @@
     <button data-target="4">4</button>
     <button data-target="0" aria-label="Без ограничения">∞</button>
   </div>
+  <button id="help-open">Как пользоваться</button>
   <div id="press" role="button" tabindex="0" aria-live="polite">
     <div id="number">1</div>
     <div id="label">ракаат</div>
-    <div id="dots" aria-hidden="true"></div>
     <div id="hint"></div>
   </div>
+  <dialog id="help" aria-labelledby="help-title">
+    <h1 id="help-title" tabindex="-1" autofocus>Как пользоваться</h1>
+    <p>Автоматики здесь нет: телефон сам ракааты не считает. Вы отмечаете каждый ракаат касанием.</p>
+    <h2>Счётчик</h2>
+    <ol>
+      <li>Выберите, сколько ракаатов в намазе: 2, 3, 4 или ∞.</li>
+      <li>Положите телефон перед собой, под правую руку.</li>
+      <li>В каждом ракаате один раз коснитесь цифры, когда делаете суджуд. Появится номер следующего ракаата.</li>
+    </ol>
+    <h2>Кибла</h2>
+    <p>Нажмите на компас и разрешите доступ к датчикам и геопозиции: по ним телефон определяет направление. Потом поворачивайтесь вместе с телефоном, пока стрелка не укажет вверх и не станет зелёной.</p>
+    <h2>Экран</h2>
+    <p>Перед намазом проверьте, что под компасом написано «Экран не погаснет». Если там другая надпись, коснитесь её.</p>
+    <h2>Если ошиблись</h2>
+    <p>Кнопка слева вверху отменяет последнее касание, кнопка справа начинает счёт заново.</p>
+    <form method="dialog"><button>Понятно</button></form>
+  </dialog>
   <script src="magnetic.js"></script>
   <script src="app.js"></script>
 </body>
