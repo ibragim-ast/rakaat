@@ -28,10 +28,12 @@
   function render() {
     const done = isDone();
     $('press').classList.toggle('done', done);
-    $('number').textContent = done ? '✓' : completed + 1;
-    $('label').textContent = done ? 'Все ракааты отмечены' : 'ракаат';
-    $('hint').textContent = done ? 'Нажмите ↺ вверху, чтобы начать заново'
-      : completed === 0 ? 'Касайтесь экрана один раз в каждом ракаате' : '';
+    $('number').textContent = completed;
+    $('label').textContent = done ? `сделано ${completed} из ${target}`
+      : target > 0 ? `сделано из ${target}` : 'сделано';
+    $('press').setAttribute('aria-label', `Сделано ракаатов: ${completed}${target > 0 ? ` из ${target}` : ''}. Коснитесь, чтобы отметить ракаат`);
+    $('hint').textContent = done ? 'Все ракааты отмечены. Нажмите ↺ вверху, чтобы начать заново'
+      : completed === 0 ? 'Касайтесь кольца один раз в каждом ракаате' : '';
 
     $('targets').classList.toggle('hidden', completed > 0);
     $('help-open').classList.toggle('hidden', completed > 0);
@@ -52,12 +54,10 @@
     completed += 1;
     beforeReset = 0;
     render();
-    // На iPhone вибрации в браузере нет, поэтому есть ещё и вспышка.
-    if (navigator.vibrate) navigator.vibrate(40);
-    const area = $('press');
-    area.classList.remove('flash');
-    void area.offsetWidth;
-    area.classList.add('flash');
+    const flash = $('flash');
+    flash.classList.remove('go');
+    void flash.offsetWidth; // перезапускаем анимацию
+    flash.classList.add('go');
   }
 
   $('press').addEventListener('pointerdown', (e) => { if (e.isPrimary) press(); });
@@ -84,8 +84,10 @@
 
   /* ---------- Инструкция ---------- */
 
+  // Уже открыто с рабочего стола: рассказывать про иконку не нужно.
+  $('install').hidden = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   $('help-open').addEventListener('click', () => $('help').showModal());
-  $('help').addEventListener('close', () => store.set('seenHelp', true));
+  $('help').addEventListener('close', () => store.set('seenHelp3', true));
 
   /* ---------- Экран не гаснет ---------- */
 
@@ -148,7 +150,6 @@
   let heading = null;      // куда смотрит верх экрана, от магнитного севера
   let poor = false;
   let rotation = 0;
-  let aligned = false;
   let problem = '';
   let savedPlace = false;
 
@@ -203,15 +204,16 @@
   function paintCompass() {
     frame = 0;
     const ready = compassOn && qibla !== null && heading !== null;
-    $('compass').classList.toggle('ready', ready);
     if (ready) {
       rotation += turn(rotation, qibla - (heading + declination));
-      $('arrow').style.transform = `rotate(${rotation}deg)`;
-      const now = Math.abs(turn(0, rotation)) <= 3;
-      if (now && !aligned && (completed === 0 || isDone()) && navigator.vibrate) navigator.vibrate(60);
-      aligned = now;
-    } else aligned = false;
-    $('compass').classList.toggle('aligned', aligned);
+      $('bezel').style.transform = `rotate(${rotation}deg)`;
+    }
+    // Неточному компасу не верим: Кааба не загорается.
+    const aligned = ready && !poor && Math.abs(turn(0, rotation)) <= 3;
+    $('ring').classList.toggle('ready', ready);
+    $('ring').classList.toggle('aligned', aligned);
+    $('qibla').classList.toggle('aligned', aligned);
+    $('qibla').classList.toggle('ask', !compassOn);
 
     $('qibla').textContent = !compassOn ? (problem || 'Включить компас')
       : ready ? (poor ? 'Компас неточен: подвигайте телефоном восьмёркой'
@@ -249,12 +251,12 @@
     }, 15000);
   }
 
-  $('compass').addEventListener('click', () => startCompass(false));
+  $('qibla').addEventListener('click', () => startCompass(false));
 
   /* ---------- Запуск ---------- */
 
   render();
-  if (!store.get('seenHelp', false)) $('help').showModal(); // при первом открытии
+  if (!store.get('seenHelp3', false)) $('help').showModal(); // при первом открытии
   drawCompass();
   showLock('tap');
   keepAwake(false);

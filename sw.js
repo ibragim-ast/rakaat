@@ -1,6 +1,6 @@
 // После первого открытия страница работает и без интернета.
 // Изменили любой файл сайта? Увеличьте номер версии, иначе телефоны покажут старую копию.
-const CACHE = 'rakaat-2';
+const CACHE = 'rakaat-4';
 const FILES = ['./', 'index.html', 'app.js', 'magnetic.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {

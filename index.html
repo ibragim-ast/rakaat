@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <style>
-  :root { --accent: #5ccc9e; }
+  :root { --accent: #5ccc9e; --gold: #ffcb52; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; margin: 0; background: #000; }
   body {
@@ -32,14 +32,9 @@
   .round:disabled { opacity: .3; cursor: default; }
   .round svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
-  #compass { flex: 1; max-width: 230px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-  #dial { width: 112px; height: 112px; border-radius: 50%; border: 4px solid #444; display: grid; place-items: center; }
-  #arrow { width: 56px; height: 56px; fill: #555; transition: transform .15s linear; }
-  .ready #arrow { fill: #fff; }
-  .aligned #dial { border-color: var(--accent); }
-  .aligned #arrow { fill: var(--accent); }
-  #qibla { min-height: 2.7em; font-size: 15px; color: #b5b5b5; text-align: center; }
-  .aligned #qibla { color: var(--accent); }
+  #qibla { align-self: center; min-height: 48px; padding: 4px 18px; border-radius: 24px; font-size: 16px; line-height: 1.25; color: #c4c4c4; text-align: center; }
+  #qibla.ask { background: var(--gold); color: #2b1d00; font-weight: 600; }
+  #qibla.aligned { color: var(--gold); font-weight: 600; }
 
   #lock { align-self: center; margin: 0 20px; padding: 6px 12px; font-size: 14px; text-align: center; color: #b5b5b5; }
   #lock[data-state="on"] { color: var(--accent); }
@@ -62,28 +57,42 @@
   #help p { margin: 0 0 8px; }
   #help ol { margin: 0; padding-left: 26px; }
   #help li { margin-bottom: 8px; }
+  #help ol + p { margin-top: 12px; }
   #help form { margin-top: 28px; }
   #help form button { width: 100%; min-height: 52px; border-radius: 14px; background: var(--accent); color: #00261a; font-weight: 600; }
 
   #press {
-    flex: 1; min-height: 0; padding: 0 20px max(20px, env(safe-area-inset-bottom));
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    flex: 1; min-height: 0; padding: 0 16px max(12px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
     touch-action: none; cursor: pointer;
   }
-  #press.flash { animation: flash .5s ease-out; }
-  @keyframes flash { from { background: #1d5a43; } to { background: #000; } }
-  #number { font-size: min(200px, 27vh, 50vw); line-height: 1.05; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .done #number { color: var(--accent); }
-  #label { margin-bottom: 20px; font-size: 26px; color: #b5b5b5; text-align: center; }
-  @media (max-height: 620px) {
-    #dial { width: 84px; height: 84px; }
-    #arrow { width: 42px; height: 42px; }
-    #compass { gap: 4px; }
-    #number { font-size: 21vh; }
-    #label { font-size: 20px; }
-    #press { padding-bottom: 8px; }
-  }
-  #hint { min-height: 1.35em; font-size: 15px; color: #999; text-align: center; }
+  #ring { display: block; width: min(88vw, 460px, calc(100vh - 290px)); aspect-ratio: 1; overflow: visible; }
+  #bezel { transform-origin: 160px 160px; transition: transform .15s linear; }
+  #track { fill: none; stroke: #4a4a4a; stroke-width: 5; }
+  #ticks { fill: none; stroke: #3a3a3a; stroke-width: 8; stroke-dasharray: 1 4; stroke-dashoffset: .5; }
+  #glow { opacity: 0; transition: opacity .2s; }
+  #mark { fill: none; stroke: #8a8a8a; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+  #kaaba { opacity: .25; }
+  #kaaba .top { fill: #4b4b50; } #kaaba .left { fill: #2b2b2f; } #kaaba .right { fill: #1d1d20; }
+  #kaaba .edge { fill: none; stroke: #a9a9ad; stroke-width: 1.6; stroke-linejoin: round; }
+  #kaaba .gold { fill: #a5884a; }
+  .ready #kaaba, .ready #mark { opacity: 1; }
+  .aligned #glow { opacity: 1; }
+  .aligned #track, .aligned #mark { stroke: var(--gold); }
+  .aligned #ticks { stroke: #8a6d26; }
+  .aligned #kaaba .edge { stroke: #fff0c4; }
+  .aligned #kaaba .gold { fill: var(--gold); }
+  #number { fill: #fff; font-size: 132px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #label { fill: #b5b5b5; font-size: 19px; }
+  #check { fill: none; stroke: var(--accent); stroke-width: 18; stroke-linecap: round; stroke-linejoin: round; display: none; }
+  .done #check { display: inline; }
+  .done #number { display: none; }
+  #hint { min-height: 2.7em; font-size: 15px; color: #a5a5a5; text-align: center; }
+
+  /* Вспышка на весь экран: заметна боковым зрением. */
+  #flash { position: fixed; inset: 0; background: var(--accent); opacity: 0; pointer-events: none; }
+  #flash.go { animation: flash 1s ease-out; }
+  @keyframes flash { 0%, 15% { opacity: 1; } 100% { opacity: 0; } }
 </style>
 </head>
 <body>
@@ -91,10 +100,7 @@
     <button class="round" id="undo" aria-label="Отменить последнее действие">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg>
     </button>
-    <button id="compass">
-      <span id="dial"><svg id="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 21.5 12 17 4 21.5Z"/></svg></span>
-      <span id="qibla">Включить компас</span>
-    </button>
+    <button id="qibla">Включить компас</button>
     <button class="round" id="reset" aria-label="Начать заново">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v5h5M4.6 9A8.2 8.2 0 1 1 4 14"/></svg>
     </button>
@@ -107,11 +113,31 @@
     <button data-target="0" aria-label="Без ограничения">∞</button>
   </div>
   <button id="help-open">Как пользоваться</button>
-  <div id="press" role="button" tabindex="0" aria-live="polite">
-    <div id="number">1</div>
-    <div id="label">ракаат</div>
+  <div id="press" role="button" tabindex="0">
+    <svg id="ring" viewBox="0 0 320 320" aria-hidden="true">
+      <defs><radialGradient id="halo"><stop offset=".3" stop-color="#ffcb52" stop-opacity=".75"/><stop offset="1" stop-color="#ffcb52" stop-opacity="0"/></radialGradient></defs>
+      <g id="bezel">
+        <circle id="track" cx="160" cy="160" r="132"/>
+        <circle id="ticks" cx="160" cy="160" r="117" pathLength="360"/>
+        <circle cx="160" cy="28" r="33" fill="#000"/>
+        <circle id="glow" cx="160" cy="28" r="56" fill="url(#halo)"/>
+        <g id="kaaba" transform="translate(132 0)">
+          <path class="top" d="M28 6 48 15 28 24 8 15Z"/>
+          <path class="left" d="M8 15 28 24V50L8 40Z"/>
+          <path class="right" d="M28 24 48 15V40L28 50Z"/>
+          <path class="gold" d="M8 20.5 28 29.7 48 20.5V24.2L28 33.4 8 24.2Z"/>
+          <path class="gold" d="M33 36.5 39 33.5V41.5L33 44.5Z"/>
+          <path class="edge" d="M28 6 48 15V40L28 50 8 40V15ZM8 15 28 24 48 15M28 24V50"/>
+        </g>
+      </g>
+      <path id="mark" d="M151 80 160 71 169 80"/>
+      <text id="number" x="160" y="204" text-anchor="middle">0</text>
+      <path id="check" d="M114 160 146 192 208 124"/>
+      <text id="label" x="160" y="238" text-anchor="middle"></text>
+    </svg>
     <div id="hint"></div>
   </div>
+  <div id="flash"></div>
   <dialog id="help" aria-labelledby="help-title">
     <h1 id="help-title" tabindex="-1" autofocus>Как пользоваться</h1>
     <p>Автоматики здесь нет: телефон сам ракааты не считает. Вы отмечаете каждый ракаат касанием.</p>
@@ -119,14 +145,31 @@
     <ol>
       <li>Выберите, сколько ракаатов в намазе: 2, 3, 4 или ∞.</li>
       <li>Положите телефон перед собой, под правую руку.</li>
-      <li>В каждом ракаате один раз коснитесь цифры, когда делаете суджуд. Появится номер следующего ракаата.</li>
+      <li>В каждом ракаате один раз коснитесь кольца, когда делаете суджуд. Экран вспыхнет зелёным: касание засчитано.</li>
     </ol>
+    <p>Цифра в кольце показывает, сколько ракаатов уже сделано.</p>
     <h2>Кибла</h2>
-    <p>Нажмите на компас и разрешите доступ к датчикам и геопозиции: по ним телефон определяет направление. Потом поворачивайтесь вместе с телефоном, пока стрелка не укажет вверх и не станет зелёной.</p>
+    <p>Нажмите «Включить компас» и разрешите доступ к датчикам и геопозиции: по ним телефон определяет направление. Держите телефон ровно и поворачивайтесь вместе с ним. Когда Кааба на кольце окажется вверху и загорится золотым, кибла прямо перед вами.</p>
     <h2>Экран</h2>
-    <p>Перед намазом проверьте, что под компасом написано «Экран не погаснет». Если там другая надпись, коснитесь её.</p>
+    <p>Перед намазом проверьте, что вверху написано «Экран не погаснет». Если там другая надпись, коснитесь её.</p>
     <h2>Если ошиблись</h2>
     <p>Кнопка слева вверху отменяет последнее касание, кнопка справа начинает счёт заново.</p>
+    <section id="install">
+      <h2>Иконка на рабочем столе</h2>
+      <p>Так счётчик открывается одним касанием, как обычное приложение, и работает без интернета.</p>
+      <p><b>iPhone</b></p>
+      <ol>
+        <li>Откройте эту страницу в Safari.</li>
+        <li>Нажмите «Поделиться», это квадрат со стрелкой вверх. Если его не видно, сначала нажмите «•••».</li>
+        <li>Прокрутите список и выберите «На экран „Домой“», затем «Добавить».</li>
+      </ol>
+      <p><b>Android</b></p>
+      <ol>
+        <li>Откройте эту страницу в Chrome.</li>
+        <li>Нажмите «⋮» справа вверху.</li>
+        <li>Выберите «Добавить на главный экран» и подтвердите.</li>
+      </ol>
+    </section>
     <form method="dialog"><button>Понятно</button></form>
   </dialog>
   <script src="magnetic.js"></script>
